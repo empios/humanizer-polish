@@ -217,6 +217,8 @@ class Wersja140(unittest.TestCase):
         self.assertGreater(p["powtorzone_4gramy_proc"], 0)
         self.assertEqual(p["przyklady"][0], "kluczowe znaczenie dla wyniku")
         self.assertFalse(any("2020" in x or "15" in x for x in p["przyklady"]))
+        adresy = metryki_pl.powtorzenia(["Zob. https://github.com/empios/humanize-pl.", "Zob. https://github.com/empios/humanize-pl."])
+        self.assertEqual(adresy["przyklady"], [])
 
     def test_spojnosc_i_echo(self):
         self.assertEqual(metryki_pl.spojnosc(["Sąd oddalił apelację powoda.", "Sąd oddalił apelację powoda."])["srednia"], 1.0)

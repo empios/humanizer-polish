@@ -273,13 +273,13 @@ def _rdzen(slowo: str) -> str:
 def powtorzenia(zdania_: list[str], n: int = 4) -> dict:
     """Ciągi n rdzeni słów, które wracają w tekście (§7, §12, §13).
 
-    Pomija ciągi z liczbami, bo daty i kwoty powtarza się celowo (§27), oraz ciągi z mniej niż
-    dwoma słowami treściowymi.
+    Pomija adresy, ciągi z liczbami, bo daty i kwoty powtarza się celowo (§27), oraz ciągi z mniej
+    niż dwoma słowami treściowymi.
     """
     licznik: Counter = Counter()
     forma: dict[tuple, str] = {}
     for z in zdania_:
-        tokeny = slowa(z)
+        tokeny = slowa(re.sub(r"https?://\S+|\bwww\.\S+", " ", z))
         for i in range(len(tokeny) - n + 1):
             okno = tokeny[i:i + n]
             if any(re.search(r"\d", t) for t in okno):
