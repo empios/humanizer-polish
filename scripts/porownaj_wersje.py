@@ -16,7 +16,8 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tekst_pl import wczytaj_akapity  # noqa: E402
+from metryki_pl import FUNKCYJNE  # noqa: E402
+from tekst_pl import slowa, wczytaj_akapity, zdania  # noqa: E402
 
 _LICZBA = re.compile(
     r"(?<![\w.,])−?\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?(?![\w])"
@@ -32,9 +33,12 @@ LICZEBNIKI = {
     17: "siedemnaście|siedemnastu", 18: "osiemnaście|osiemnastu", 19: "dziewiętnaście|dziewiętnastu",
     20: "dwadzieścia|dwudziestu",
 }
+# Indeks górny należy do numeru: „art. 449¹” to inny przepis niż „art. 449”.
+_NUMER = r"\d+[a-z¹²³⁴⁵⁶⁷⁸⁹⁰]*"
 _PRZEPIS = re.compile(
-    r"\b(?:art\.|ust\.|pkt|lit\.|par\.)\s*\d+[a-z]*|§\s*\d+[a-z]*|\bDz\.\s*U\.(?:\s*z\s*\d{4}\s*r\.)?"
-    r"(?:\s*(?:Nr\s*\d+,?\s*)?poz\.\s*\d+)?|\b[kK]\.\s?(?:p\.\s?)?[cpk]\.(?:\s?a\.)?",
+    rf"\b(?:art\.|ust\.|pkt|lit\.|par\.)\s*{_NUMER}|§\s*{_NUMER}|\bDz\.\s*U\.(?:\s*z\s*\d{{4}}\s*r\.)?"
+    r"(?:\s*(?:Nr\s*\d+,?\s*)?poz\.\s*\d+)?"
+    r"|\b[kK]\.\s?(?:s\.\s?h|r\.\s?o|k\.\s?[ws])\.|\b[oO]\.\s?p\.|\b[kK]\.\s?(?:p\.\s?)?[cpkw]\.(?:\s?a\.)?",
 )
 _CYTOWANIE = re.compile(
     r"\[\d+(?:\s*[–,-]\s*\d+)*\]|\((?:[A-ZĄĆĘŁŃÓŚŹŻ][^()]{0,80}?),?\s*\d{4}[a-z]?\)"
@@ -42,13 +46,18 @@ _CYTOWANIE = re.compile(
 )
 _CYTAT = re.compile(r"„([^”]{1,400})”|\"([^\"]{1,400})\"|“([^”]{1,400})”")
 _SYMBOL = re.compile(r"\[[A-ZĄĆĘŁŃÓŚŹŻ0-9 _]{2,}\]|\{\{[^}]+\}\}|<[A-Z_]{2,}>")
-_SYGNATURA = re.compile(r"\b[IVXL]+\s+[A-Z][A-Za-z]{0,4}\s+\d+/\d{2,4}\b")
+# Sygnatury sądów powszechnych („II CSK 123/20”) oraz TK i KIO bez numeru wydziału („K 12/05”).
+_SYGNATURA = re.compile(
+    r"\b[IVXL]+\s+[A-Z][A-Za-z]{0,4}\s+\d+/\d{2,4}\b|\b(?:KIO|SK|Kp|K|P|U)\s+\d+/\d{2}(?:\d{2})?\b"
+)
 
 MODALNE = {
     "musieć": r"\bmus(?:i|zą|zę|isz|imy|icie|iał\w*|ieli|ieć|iano)\b",
     "powinien": r"\bpowin(?:ien|na|no|ni|ny|nam|nem|nyśmy|niśmy)\b",
     "móc": r"\b(?:może|mogą|mogę|możesz|możemy|możecie|mógł|mogła|mogło|mogli|mogły|móc|mogąc)\b",
     "nie móc": r"\bnie\s+(?:może|mogą|mógł|mogła|mogło|mogli|mogły|móc)\b",
+    "nie musieć": r"\bnie\s+mus\w+",
+    "nie należy": r"\bnie\s+należy\b",
     "można": r"\bmożna\b",
     "należy": r"\bnależy\b",
     "trzeba": r"\btrzeba\b",
@@ -58,6 +67,11 @@ MODALNE = {
     "zakaz": r"\bzakaz\w*|\bzabroni\w*",
     "uprawnienie": r"\buprawni\w+",
 }
+# Zapowiedź („należy wskazać”) to wzorzec §4, nie norma. Jej usunięcie nie zmienia modalności.
+_ZAPOWIEDZ = re.compile(
+    r"\b(?:można|należy|trzeba|warto)\s+(?:(?:również|także|też|przy tym|jednak)\s+)?(?:wskazać|zauważyć|"
+    r"podkreślić|odnotować|zaznaczyć|nadmienić|przypomnieć|dodać|stwierdzić|zwrócić uwagę)\b"
+)
 PRZECZENIA = {
     "nie": r"\bnie\b",
     "nigdy": r"\bnigdy\b",
@@ -95,6 +109,7 @@ def wyciagnij(tekst: str) -> dict[str, Counter]:
     tekst_bez_przepisow = _PRZEPIS.sub(" ", tekst)
     cytaty = Counter(_norm(next(g for g in m.groups() if g)) for m in _CYTAT.finditer(tekst))
     maly = tekst.lower()
+    bez_zapowiedzi = _ZAPOWIEDZ.sub(" ", maly)
     liczby = Counter(_norm_liczba(m.group(0)) for m in _LICZBA.finditer(tekst_bez_przepisow))
     for wartosc, wzor in LICZEBNIKI.items():
         n = len(re.findall(rf"\b(?:{wzor})\b", tekst_bez_przepisow.lower()))
@@ -109,7 +124,7 @@ def wyciagnij(tekst: str) -> dict[str, Counter]:
                                       for m in _CYTOWANIE.finditer(tekst)),
         "cytaty": cytaty,
         "symbole zastępcze": Counter(m.group(0) for m in _SYMBOL.finditer(tekst)),
-        "modalność": Counter({k: len(re.findall(w, maly)) for k, w in MODALNE.items()}),
+        "modalność": Counter({k: len(re.findall(w, bez_zapowiedzi)) for k, w in MODALNE.items()}),
         "przeczenia": Counter({k: len(re.findall(w, maly)) for k, w in PRZECZENIA.items()}),
         "strony": Counter({k: len(re.findall(w, maly)) for k, w in STRONY.items()}),
     }
@@ -136,10 +151,42 @@ def porownaj(przed: str, po: str) -> dict[str, dict]:
     return wynik
 
 
-def raport(nazwa_a: str, nazwa_b: str, roznice: dict) -> str:
+def _gestosc(tekst: str) -> float | None:
+    tokeny = [t.lower() for t in slowa(tekst)]
+    return round(1 - sum(t in FUNKCYJNE for t in tokeny) / len(tokeny), 3) if tokeny else None
+
+
+def _zdania(tekst: str) -> list[str]:
+    return [_norm(z) for linia in tekst.splitlines() for z in zdania(linia)]
+
+
+def redakcja(przed: str, po: str) -> dict:
+    """Jak głęboko sięgnęła redakcja. To informacja, nie błąd.
+
+    W języku fleksyjnym model przepisuje płycej i zostawia wiele zdań bez zmian (Kartelj i in., 2025).
+    Redakcja modelem obniża gęstość leksykalną, czyli dokłada słów funkcyjnych (Shan i in., 2026).
+    """
+    zdania_przed, zdania_po = set(_zdania(przed)), _zdania(po)
+    bez_zmian = sum(z in zdania_przed for z in zdania_po)
+    return {
+        "zdania_bez_zmian_proc": round(100 * bez_zmian / len(zdania_po), 1) if zdania_po else None,
+        "gestosc_leksykalna": {"przed": _gestosc(przed), "po": _gestosc(po)},
+    }
+
+
+def _liczba(x) -> str:
+    return "brak" if x is None else str(x).replace(".", ",")
+
+
+def raport(nazwa_a: str, nazwa_b: str, roznice: dict, stat: dict | None = None) -> str:
+    stopka = []
+    if stat:
+        g = stat["gestosc_leksykalna"]
+        stopka = ["", f"Redakcja: zdania bez zmian {_liczba(stat['zdania_bez_zmian_proc'])}%, "
+                  f"gęstość leksykalna {_liczba(g['przed'])} → {_liczba(g['po'])}"]
     if not roznice:
         return (f"{nazwa_a} → {nazwa_b}: liczby, przepisy, cytowania, cytaty, modalność, "
-                "przeczenia i strony bez zmian.")
+                "przeczenia i strony bez zmian." + "\n".join(stopka))
     linie = [f"{nazwa_a} → {nazwa_b}: różnice do sprawdzenia", ""]
     for kategoria, r in roznice.items():
         linie.append(kategoria)
@@ -152,7 +199,7 @@ def raport(nazwa_a: str, nazwa_b: str, roznice: dict) -> str:
             if r["pojawilo_sie"]:
                 linie.append("  pojawiło się: " + "; ".join(r["pojawilo_sie"]))
     linie += ["", "Każda różnica to błąd, chyba że wzorzec z SKILL.md kazał coś wyciąć (§27-§29)."]
-    return "\n".join(linie)
+    return "\n".join(linie + stopka)
 
 
 def main() -> int:
@@ -166,10 +213,11 @@ def main() -> int:
     przed = "\n".join(wczytaj_akapity(args.przed, linie=linie))
     po = "\n".join(wczytaj_akapity(args.po, linie=linie))
     roznice = porownaj(przed, po)
+    stat = redakcja(przed, po)
     if args.json:
-        print(json.dumps(roznice, ensure_ascii=False, indent=2))
+        print(json.dumps({**roznice, "redakcja": stat}, ensure_ascii=False, indent=2))
     else:
-        print(raport(Path(args.przed).name, Path(args.po).name, roznice))
+        print(raport(Path(args.przed).name, Path(args.po).name, roznice, stat))
     return 1 if roznice else 0
 
 

@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.4.0
+
+- `metryki_pl.py` ma nowe miary bez zależności: powtarzane ciągi czterech słów liczone na rdzeniach (pierwsze 6 liter), więc odmiana ich nie ukrywa (§7, §12), Yule's K, gęstość leksykalną, rzeczowniki na -anie, -enie, -ość, -cja (§11), przecinki na zdanie oraz wspólne słowa kolejnych zdań i zdania-echo (§23, §24).
+- Nowe frazy z humanize-pl: „z jednej strony”, „nie jest to X, lecz Y” (§1), „w praktyce oznacza to” (§2), kolejne pary w stylu „dokonać ustalenia” i „udzielić odpowiedzi” (§11), dublety w rodzaju „konieczny i niezbędny” oraz „jest świadectwem” (§13). Łączniki obejmują też „ponieważ”, „gdyż” i „bowiem”.
+- `porownaj_wersje.py` rozpoznaje indeksy górne w przepisach („art. 449¹”), skróty k.s.h., k.r.o., k.k.w., k.k.s., k.w. i o.p., sygnatury TK i KIO oraz kategorie „nie musieć” i „nie należy”. Usunięta zapowiedź („należy wskazać”) nie liczy się już jako zmiana modalności. Raport podaje odsetek zdań bez zmian i gęstość leksykalną przed i po redakcji (Kartelj i in., 2025; Shan i in., 2026). Wynik `--json` ma nowy klucz `redakcja`.
+
 ## 1.3.0
 
 - `metryki_pl.py` ma nowe miary z badań nad tekstem modeli: odsetek zdań o długości 10-30 słów i różnicę długości kolejnych zdań (§10), powtarzalność tekstu mierzoną kompresją zlib, częstość fraz i trójek na 1000 słów oraz niewidoczne znaki i cyrylicę w łacińskich słowach (§20). Szuka też „coś więcej niż” (§1).

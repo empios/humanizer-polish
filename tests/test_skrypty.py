@@ -191,5 +191,82 @@ class MiaryZBadan(unittest.TestCase):
         self.assertEqual(w["typografia"]["cyrylica w słowie łacińskim"], 1)
 
 
+class Wersja140(unittest.TestCase):
+    def test_nowe_frazy(self):
+        w = metryki_pl.zmierz([
+            "Z jednej strony model pisze szybko. Nie jest to wada, lecz cecha. "
+            "W praktyce oznacza to więcej pracy. Dokonano ustalenia stanu faktycznego. "
+            "Sąd przeprowadził badanie i udzielił odpowiedzi w chwili obecnej. "
+            "Środek jest konieczny i niezbędny, a wynik jest świadectwem zmian."
+        ])
+        self.assertEqual(w["frazy"][1]["liczba"], 2)
+        self.assertEqual(w["frazy"][2]["liczba"], 1)
+        self.assertEqual(w["frazy"][11]["liczba"], 4)
+        self.assertEqual(w["frazy"][13]["liczba"], 2)
+
+    def test_ponieważ_to_lacznik(self):
+        w = metryki_pl.zmierz(["Sąd oddalił wniosek, ponieważ był spóźniony."])
+        self.assertEqual(w["laczniki"]["liczby"].get("ponieważ"), 1)
+
+    def test_powtorzone_ngramy_mimo_odmiany(self):
+        w = metryki_pl.zmierz([
+            "Metoda ma kluczowe znaczenie dla wyniku badania. Dane mają kluczowe znaczenia dla wyniku analizy. "
+            "W 2020 r. sąd wydał 15 wyroków. W 2020 r. sąd wydał 15 wyroków."
+        ])
+        p = w["powtorzenia"]
+        self.assertGreater(p["powtorzone_4gramy_proc"], 0)
+        self.assertEqual(p["przyklady"][0], "kluczowe znaczenie dla wyniku")
+        self.assertFalse(any("2020" in x or "15" in x for x in p["przyklady"]))
+
+    def test_spojnosc_i_echo(self):
+        self.assertEqual(metryki_pl.spojnosc(["Sąd oddalił apelację powoda.", "Sąd oddalił apelację powoda."])["srednia"], 1.0)
+        self.assertEqual(metryki_pl.spojnosc(["Sąd oddalił apelację.", "Biegły ocenił dach."])["srednia"], 0.0)
+        w = metryki_pl.spojnosc([
+            "Biegły ocenił stan dachu budynku przy ulicy Długiej.", "Inwestor nie zgodził się z tą oceną.",
+            "Ostatecznie biegły ocenił stan dachu tego budynku.",
+        ])
+        self.assertEqual(w["echo"], 1)
+
+    def test_yule_k(self):
+        self.assertEqual(metryki_pl.yule_k(["a", "b", "c"]), 0.0)
+        self.assertEqual(metryki_pl.yule_k(["a", "a"]), 5000.0)
+        self.assertIsNone(metryki_pl.yule_k([]))
+
+    def test_gestosc_rzeczowniki_i_przecinki(self):
+        w = metryki_pl.zmierz(["Wykonanie zadania wymaga zaangażowania, staranności i przygotowania. Sąd orzekł."])
+        self.assertEqual(w["zdanie"]["rzeczowniki_odczasownikowe_na_1000_slow"], round(1000 * 5 / w["slowa"], 1))
+        self.assertEqual(w["roznorodnosc"]["gestosc_leksykalna"], round(8 / 9, 3))
+        self.assertEqual(w["zdanie"]["przecinki_na_zdanie"], 0.5)
+
+
+class PorownanieWersja140(unittest.TestCase):
+    def test_indeks_gorny_w_przepisie(self):
+        r = porownaj_wersje.porownaj("Zob. art. 449¹ k.c.", "Zob. art. 449 k.c.")
+        self.assertEqual(r["przepisy"], {"zniknelo": ["art. 449¹"], "pojawilo_sie": ["art. 449"]})
+        self.assertNotIn("liczby", r)
+
+    def test_skroty_kodeksow_i_sygnatury_tk_kio(self):
+        r = porownaj_wersje.porownaj("Spółka (art. 5 k.s.h.) wygrała w sprawie KIO 123/24 i K 12/05.",
+                                     "Spółka (art. 5) wygrała w sprawie.")
+        self.assertEqual(r["przepisy"]["zniknelo"], ["k.s.h."])
+        self.assertEqual(r["sygnatury"]["zniknelo"], ["K 12/05", "KIO 123/24"])
+
+    def test_zapowiedz_to_nie_modalnosc(self):
+        r = porownaj_wersje.porownaj("Należy wskazać, że najemca musi zapłacić. Można zauważyć, że to trwa.",
+                                     "Najemca musi zapłacić. To trwa.")
+        self.assertNotIn("modalność", r)
+
+    def test_nie_musi_i_nie_nalezy(self):
+        r = porownaj_wersje.porownaj("Najemca nie musi płacić.", "Najemca nie należy płacić.")
+        self.assertEqual(r["modalność"]["zmiany"]["nie musieć"], [1, 0])
+        self.assertEqual(r["modalność"]["zmiany"]["nie należy"], [0, 1])
+
+    def test_statystyki_redakcji(self):
+        s = porownaj_wersje.redakcja("Sąd oddalił apelację. Biegły ocenił dach.",
+                                     "Sąd oddalił apelację. Biegły ocenił stan dachu.")
+        self.assertEqual(s["zdania_bez_zmian_proc"], 50.0)
+        self.assertEqual(set(s["gestosc_leksykalna"]), {"przed", "po"})
+
+
 if __name__ == "__main__":
     unittest.main()
