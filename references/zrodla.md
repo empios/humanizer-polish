@@ -155,6 +155,18 @@ Przystalski K, Argasiński JK, Grabska-Gradzińska I, Ochab JK. Stylometry recog
 
 Badanie z Uniwersytetu Jagiellońskiego. Fragmenty po 10 zdań z wstępów haseł Wikipedii pisanych przez ludzi porównano z tekstami kilku modeli (od streszczaczy po GPT-4 i LLaMA), używając StyloMetrix, n-gramów i drzew decyzyjnych. Wynik ważny dla tego skilla: styl modeli rozkłada się na wiele cech naraz, a nie na jedną, którą da się „wyłączyć”.
 
+## Kartelj i in. (2025)
+
+Kartelj A, Mladenović M, Vujičić Stanković S. Comparison of algorithms for the recognition of ChatGPT paraphrased texts. *Journal of Big Data*. 2025;12. doi:10.1186/s40537-025-01082-0
+
+Autorzy porównują parafrazy GPT po serbsku i po angielsku. W serbskiej parafrazie zostało bez zmian znacznie więcej zdań niż w angielskiej, więc w języku fleksyjnym model przepisuje płycej. Dlatego `porownaj_wersje.py` podaje odsetek zdań bez zmian. Liczby znamy ze streszczenia, nie z pełnego tekstu.
+
+## Shan i in. (2026)
+
+Shan Z, Lee Y i in. AI Writers Have a Consistent Stylometric Footprint, but AI Editors Do Not. EMNLP 2026. arXiv:2608.27855
+
+Tekst napisany przez model ma stały ślad stylometryczny, a tekst tylko zredagowany przez model go nie ma. Najmocniejszym skutkiem redakcji był spadek gęstości leksykalnej, czyli więcej słów funkcyjnych. Dlatego `porownaj_wersje.py` podaje gęstość przed i po redakcji. Wyniki znamy ze streszczenia, nie z pełnego tekstu.
+
 ## GAIDeT
 
 Suchikova Y. i in. GAIDeT (Generative AI Delegation Taxonomy): A taxonomy for humans to delegate tasks to generative artificial intelligence in scientific research and publishing. *Accountability in Research*. 2025. doi:10.1080/08989621.2025.2544331

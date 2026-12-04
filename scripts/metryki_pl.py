@@ -28,11 +28,14 @@ FRAZY: dict[int, tuple[str, list[str]]] = {
         r"\bnie oznacza to(?:\s+jednak)?,?\s+że\b",
         r"^to nie\s+\w+[^.!?]{0,60},\s*to\b",
         r"\bcoś więcej niż\b",
+        r"\bz jednej strony\b",
+        r"\bnie jest to\b[^.!?]{3,80}?,\s*(?:lecz|ale)\b",
     ]),
     2: ("Puenty i dramatyczne równoważniki", [
         r"\bto zmienia wszystko\b", r"\bwniosek jest (?:prosty|jasny|oczywisty)\b",
         r"\bwłaśnie o to chodzi\b", r"\bta różnica ma znaczenie\b",
         r"\bdobitnie (?:pokazuje|świadczy)\b", r"\bpokazuje to,? jak (?:ważn|istotn)\w*",
+        r"\bw praktyce oznacza to\b", r"^już z \w+ wynika\b",
     ]),
     3: ("Pozorna głębia", [
         r"\bw istocie\b", r"\bu podstaw\w*(?:\s+\w+)?\s+leży\b", r"\bsedn\w+ (?:problemu|sprawy)\b",
@@ -62,8 +65,11 @@ FRAZY: dict[int, tuple[str, list[str]]] = {
         r"\bnie jest wykluczone\b", r"\bwydaje się, że prawdopodobnie\b",
     ]),
     11: ("Rzeczowniki zamiast czasowników", [
-        r"\bdokon\w*\s+(?:analizy|zmian\w*|weryfikacji|oceny|wyboru|podziału|przeglądu)\b",
-        r"\bprzeprowadz\w*\s+(?:weryfikacj\w*|ocen\w*)\b",
+        r"\bdokon\w*\s+(?:analizy|zmian\w*|weryfikacji|oceny|wyboru|podziału|przeglądu|ustalenia|"
+        r"rozliczenia|pomiaru|naprawy|płatności|zakupu|kontroli)\b",
+        r"\bprzeprowadz\w*\s+(?:weryfikacj\w*|ocen\w*|analiz\w*|kontrol\w*|badani\w*)\b",
+        r"\bsprawow\w*\s+(?:kontrol\w*|nadz[oó]r\w*)\b", r"\budziel\w*\s+odpowiedzi\b",
+        r"\bw zakresie dotyczącym\b", r"\bw chwili obecnej\b",
         r"\bw celu (?:zapewnienia|realizacji|dokonania|przeprowadzenia)\b",
         r"\bma(?:ją)? miejsce\b", r"\bnastępuje (?:wzrost|spadek)\b", r"\bpodj\w+ działa\w*",
     ]),
@@ -84,6 +90,10 @@ FRAZY: dict[int, tuple[str, list[str]]] = {
         r"\bjedną z najważniejszych\b", r"\b(?:nie sposób|trudno) przecenić\b",
         r"\bw znacznym stopniu\b", r"\bzyskuj\w* na znaczeniu\b", r"\bkamie\w* milow\w*",
         r"\bwyznacza\w* nowy kierunek\b",
+        r"\b(?:jest|są|był\w*|stanowi\w*)\s+świadectw\w*",
+        # Dublety synonimów z kancelaryjnych formułek (lista z humanize-pl).
+        r"\b(?:konieczn\w+ i niezbędn|jasn\w+ i oczywist|całkowit\w+ i zupełn|kompleksow\w+ i wyczerpując|"
+        r"kluczow\w+ i zasadnicz)\w*",
     ]),
     14: ("Zbędne wartościowanie i banalne otwarcia", [
         r"\bw dobie\b", r"\bod zarania dziejów\b", r"\bwspółczesny świat\b",
@@ -138,6 +148,8 @@ LACZNIKI = [
     "więc", "zatem", "tym samym", "w konsekwencji", "co za tym idzie", "ponadto", "co więcej",
     "dodatkowo", "jednocześnie", "przy czym", "natomiast", "jednak", "również", "także", "a także",
     "oraz", "dlatego", "w rezultacie", "w efekcie", "z kolei", "tymczasem", "zaś", "mianowicie",
+    # W pomiarze humanize-pl na tekstach prawniczych modele częściej piszą „ponieważ” niż „gdyż”.
+    "ponieważ", "gdyż", "bowiem",
 ]
 
 FUNKCYJNE = set("""
@@ -147,6 +159,20 @@ kiedy jeśli jeżeli ponieważ bo więc zatem choć chociaż gdyż jak niż nato
 czyli mianowicie ponadto dlatego toteż jednocześnie tymczasem nie się to już jeszcze tylko nawet
 właśnie chyba
 """.split())
+
+# Zaimki i czasowniki posiłkowe: nie niosą tematu, więc spójność zdań (§23, §24) je pomija.
+_BEZ_TEMATU = FUNKCYJNE | set("""
+ten ta te tego tej tym tych temu tą tę który która które którego której których którym którzy
+on ona ono oni one jego jej ich go mu im nim niej nich jest są był była było były być będzie
+będą może mogą mieć ma mają można należy jako tak także bardzo
+""".split())
+
+# Rzeczowniki odczasownikowe i na -ość z końcówkami przypadków (§11). Bez lematyzatora to przybliżenie:
+# łapie też „zadania”, a gubi rzadsze formy.
+_RZECZOWNIK_ODCZASOWNIKOWY = re.compile(
+    r"^\w{3,}(?:[aeę]ni(?:e|a|u|em|om|ami|ach)|[ęy]ci(?:e|a|u|em)|oś(?:ć|ci|cią|ciach|ciami|ciom)|"
+    r"cj(?:a|i|ę|ą|e|om|ami|ach))$"
+)
 
 # Okolicznik na początku zdania, po którym polszczyzna nie stawia przecinka (§20). Przecinek
 # przed zdaniem podrzędnym, imiesłowem albo wtrąceniem jest poprawny, więc wynik jest do sprawdzenia.
@@ -239,6 +265,69 @@ def trojki(zdanie: str) -> list[str]:
     return wynik
 
 
+def _rdzen(slowo: str) -> str:
+    """Pierwsze 6 liter: bez lematyzatora tak łączymy odmiany („znaczenie”, „znaczenia”)."""
+    return slowo.lower()[:6]
+
+
+def powtorzenia(zdania_: list[str], n: int = 4) -> dict:
+    """Ciągi n rdzeni słów, które wracają w tekście (§7, §12, §13).
+
+    Pomija adresy, ciągi z liczbami, bo daty i kwoty powtarza się celowo (§27), oraz ciągi z mniej
+    niż dwoma słowami treściowymi.
+    """
+    licznik: Counter = Counter()
+    forma: dict[tuple, str] = {}
+    for z in zdania_:
+        tokeny = slowa(re.sub(r"https?://\S+|\bwww\.\S+", " ", z))
+        for i in range(len(tokeny) - n + 1):
+            okno = tokeny[i:i + n]
+            if any(re.search(r"\d", t) for t in okno):
+                continue
+            if sum(t.lower() not in FUNKCYJNE for t in okno) < 2:
+                continue
+            klucz = tuple(_rdzen(t) for t in okno)
+            licznik[klucz] += 1
+            forma.setdefault(klucz, " ".join(t.lower() for t in okno))
+    wszystkie = sum(licznik.values())
+    powtorzone = {k: v for k, v in licznik.items() if v >= 2}
+    return {
+        "powtorzone_4gramy_proc": _proc(sum(powtorzone.values()), wszystkie),
+        "przyklady": [forma[k] for k, _ in Counter(powtorzone).most_common(5)],
+    }
+
+
+def _tematy(zdanie: str) -> set[str]:
+    return {_rdzen(t) for t in slowa(zdanie)
+            if len(t) >= 3 and not t[0].isdigit() and t.lower() not in _BEZ_TEMATU}
+
+
+def spojnosc(zdania_: list[str], prog: float = 0.5) -> dict:
+    """Wspólne rdzenie słów treściowych w kolejnych zdaniach (miara Jaccarda).
+
+    Średnia bliska zera znaczy skoki tematu (§24). „Echo” to zdanie, które powtarza treść
+    wcześniejszego, niesąsiedniego zdania (podsumowanie z §23 albo puenta z §2).
+    """
+    tematy = [_tematy(z) for z in zdania_]
+    pary = [len(a & b) / len(a | b) for a, b in zip(tematy, tematy[1:]) if a and b]
+    echo = 0
+    for i, t in enumerate(tematy):
+        if len(t) < 4:
+            continue
+        if any(len(t & u) / len(t | u) >= prog for u in tematy[:max(0, i - 1)] if u):
+            echo += 1
+    return {"srednia": _r(statistics.mean(pary)) if pary else None, "cv": _r(cv(pary)), "echo": echo}
+
+
+def yule_k(tokeny: list[str]) -> float | None:
+    """Yule's K: im wyższy, tym bardziej tekst krąży wokół tych samych słów (§12)."""
+    if not tokeny:
+        return None
+    n = len(tokeny)
+    widma = Counter(Counter(tokeny).values())
+    return 1e4 * (sum(m * m * v for m, v in widma.items()) - n) / (n * n)
+
+
 def _kropki_dziesietne(tekst: str) -> int:
     """Liczby z kropką dziesiętną; pomija numery sekcji, tabel i wzorów oraz DOI."""
     n = 0
@@ -314,6 +403,9 @@ def zmierz(akapity: list[str]) -> dict:
     dl_akap_zd = [len(zs) for zs in zd_akapitow]
     dl_akap_sl = [sum(len(slowa(z)) for z in zs) for zs in zd_akapitow]
     tokeny_funkcyjne = [t for t in tokeny if t in FUNKCYJNE]
+    slowa_liter = [t for t in tokeny if not t[0].isdigit()]
+    przecinki = [z.count(",") for z in bez_cytatow]
+    odczasownikowe = sum(1 for t in tokeny if len(t) >= 7 and _RZECZOWNIK_ODCZASOWNIKOWY.match(t))
     return {
         "akapity": len(akapity),
         "zdania": len(wszystkie),
@@ -330,7 +422,12 @@ def zmierz(akapity: list[str]) -> dict:
             "pasmo_10_30_proc": _proc(sum(10 <= d <= 30 for d in dl_zdan), len(dl_zdan)),
             "zmiennosc_lokalna": _r(zmiennosc_lokalna(dl_zdan)),
             "ktory_na_1000_slow": round(1000 * sum(t.startswith("któr") for t in tokeny) / liczba_slow, 1),
+            "rzeczowniki_odczasownikowe_na_1000_slow": round(1000 * odczasownikowe / liczba_slow, 1),
+            "przecinki_na_zdanie": round(statistics.mean(przecinki), 2) if przecinki else None,
+            "przecinki_cv": _r(cv(przecinki)),
         },
+        "spojnosc": spojnosc(wszystkie),
+        "powtorzenia": powtorzenia(wszystkie),
         "akapit": {
             "srednia_zdan": round(statistics.mean(dl_akap_zd), 1) if dl_akap_zd else None,
             "cv_zdan": _r(cv(dl_akap_zd)),
@@ -350,6 +447,8 @@ def zmierz(akapity: list[str]) -> dict:
             "mattr_slow_100": _r(mattr(tokeny, 100)),
             "mattr_funkcyjnych_50": _r(mattr(tokeny_funkcyjne, 50)),
             "kompresja_zlib": _r(kompresja(" ".join(wszystkie))),
+            "yule_k_rdzeni": _r(yule_k([_rdzen(t) for t in slowa_liter])),
+            "gestosc_leksykalna": _r(1 - len(tokeny_funkcyjne) / len(tokeny)) if tokeny else None,
         },
         "frazy": frazy,
         "trojki": {"liczba": len(znalezione_trojki),
@@ -384,6 +483,9 @@ def raport(nazwa: str, w: dict) -> str:
         f"od 10 do 30 słów: {_liczba(z['pasmo_10_30_proc'])}%",
         f"  zmienność lokalna (różnica długości kolejnych zdań / średnia): {_liczba(z['zmiennosc_lokalna'])}",
         f"  zaimek „który”: {_liczba(z['ktory_na_1000_slow'])} na 1000 słów",
+        f"  przecinki: średnio {_liczba(z['przecinki_na_zdanie'])} na zdanie (CV {_liczba(z['przecinki_cv'])})",
+        f"  rzeczowniki na -anie, -enie, -ość, -cja (§11): {_liczba(z['rzeczowniki_odczasownikowe_na_1000_slow'])}"
+        " na 1000 słów",
         f"  akapit: średnio {_liczba(a['srednia_zdan'])} zdań (CV {_liczba(a['cv_zdan'])}), "
         f"{_liczba(a['srednia_slow'])} słów (CV {_liczba(a['cv_slow'])})",
         "",
@@ -400,6 +502,14 @@ def raport(nazwa: str, w: dict) -> str:
         f"  różnorodność słów funkcyjnych (MATTR, okno 50): {_liczba(r['mattr_funkcyjnych_50'])}",
         f"  różnorodność słów (MATTR, okno 100): {_liczba(r['mattr_slow_100'])}",
         f"  powtarzalność (kompresja zlib, okno 2000 znaków): {_liczba(r['kompresja_zlib'])}",
+        f"  skupienie słownictwa (Yule's K na rdzeniach): {_liczba(r['yule_k_rdzeni'])}",
+        f"  gęstość leksykalna (słowa spoza listy funkcyjnych): {_liczba(r['gestosc_leksykalna'])}",
+        "",
+        "Powtórzenia i spójność (§7, §12, §23, §24)",
+        f"  powtarzane ciągi 4 słów (rdzenie, bez liczb; terminy i nazwy wolno powtarzać, §30): {_liczba(w['powtorzenia']['powtorzone_4gramy_proc'])}%"
+        + (f" ({'; '.join(w['powtorzenia']['przyklady'])})" if w["powtorzenia"]["przyklady"] else ""),
+        f"  wspólne słowa kolejnych zdań (Jaccard): średnio {_liczba(w['spojnosc']['srednia'])}, "
+        f"CV {_liczba(w['spojnosc']['cv'])}; zdania-echo: {w['spojnosc']['echo']}",
         "",
         "Frazy z list",
     ]
