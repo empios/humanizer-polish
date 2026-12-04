@@ -265,6 +265,52 @@ def trojki(zdanie: str) -> list[str]:
     return wynik
 
 
+# Szkielet zdania (§10, §11, §16): słowo funkcyjne zostaje, inne dostaje klasę po końcówce.
+# Bez tagera to przybliżenie („zmiana” bywa przymiotnikiem, „myśli” czasownikiem), ale błąd jest
+# taki sam w każdym tekście, więc porównanie tekstów tego samego gatunku ma sens (Shaib i in., 2024).
+_IMIESLOW = re.compile(r"^\w{2,}ąc(?:y|a|e|ych|ym|ymi|ej|ego|emu|ą)?$")
+_CZASOWNIK = re.compile(r"^\w{2,}(?:ł|ła|ło|li|ły|łem|łam|liśmy|łyśmy|ać|ić|eć|yć|uje|ują|uję|ujemy|ujesz|ujecie)$")
+_PRZYMIOTNIK = re.compile(r"^\w{2,}(?:[^aeiouyąęó\W]n|ow|sk|ck)(?:y|a|e|i|ych|ym|ymi|ej|ego|emu|ą)$")
+_TOKEN_SZKIELETU = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*|\d+(?:[.,]\d+)*|,")
+
+
+def klasa(slowo: str) -> str:
+    """Klasa słowa w szkielecie: samo słowo funkcyjne albo NUM, IMIES, NABS, CZAS, PRZ, X."""
+    s = slowo.lower()
+    if s[0].isdigit():
+        return "NUM"
+    if s in FUNKCYJNE or s == ",":
+        return s
+    if _IMIESLOW.match(s):
+        return "IMIES"
+    if len(s) >= 7 and _RZECZOWNIK_ODCZASOWNIKOWY.match(s):
+        return "NABS"
+    if _CZASOWNIK.match(s):
+        return "CZAS"
+    if len(s) >= 5 and _PRZYMIOTNIK.match(s):
+        return "PRZ"
+    return "X"
+
+
+def szkielet(zdanie: str) -> list[str]:
+    return [klasa(t) for t in _TOKEN_SZKIELETU.findall(re.sub(r"https?://\S+", " ", zdanie))]
+
+
+def szkielety(zdania_: list[str], liczba_slow: int) -> dict:
+    """Jak często zdania mają ten sam szkielet początku i doczepkę „, imiesłów” (§16)."""
+    wszystkie = [szkielet(z) for z in zdania_]
+    poczatki = [" ".join(s[:3]) for s in wszystkie if len(s) >= 3]
+    licznik = Counter(poczatki)
+    powtorzone = sum(v for v in licznik.values() if v >= 2)
+    doczepki = sum(1 for s in wszystkie for a, b in zip(s, s[1:]) if a == "," and b == "IMIES")
+    return {
+        "powtorzone_poczatki_proc": _proc(powtorzone, len(poczatki)),
+        "przyklady": [f"{k} ({v})" for k, v in licznik.most_common(3) if v >= 2],
+        "imieslow_po_przecinku_na_1000_slow": round(1000 * doczepki / max(liczba_slow, 1), 1),
+        "kompresja": _r(kompresja(" . ".join(" ".join(s) for s in wszystkie if s))),
+    }
+
+
 def _rdzen(slowo: str) -> str:
     """Pierwsze 6 liter: bez lematyzatora tak łączymy odmiany („znaczenie”, „znaczenia”)."""
     return slowo.lower()[:6]
@@ -428,6 +474,7 @@ def zmierz(akapity: list[str]) -> dict:
         },
         "spojnosc": spojnosc(wszystkie),
         "powtorzenia": powtorzenia(wszystkie),
+        "szkielety": szkielety(wszystkie, len(tokeny)),
         "akapit": {
             "srednia_zdan": round(statistics.mean(dl_akap_zd), 1) if dl_akap_zd else None,
             "cv_zdan": _r(cv(dl_akap_zd)),
@@ -510,6 +557,13 @@ def raport(nazwa: str, w: dict) -> str:
         + (f" ({'; '.join(w['powtorzenia']['przyklady'])})" if w["powtorzenia"]["przyklady"] else ""),
         f"  wspólne słowa kolejnych zdań (Jaccard): średnio {_liczba(w['spojnosc']['srednia'])}, "
         f"CV {_liczba(w['spojnosc']['cv'])}; zdania-echo: {w['spojnosc']['echo']}",
+        "",
+        "Szkielety zdań (§10, §11, §16; klasy z końcówek, przybliżenie)",
+        f"  zdania o powtarzanym szkielecie pierwszych trzech słów: "
+        f"{_liczba(w['szkielety']['powtorzone_poczatki_proc'])}%"
+        + (f" ({'; '.join(w['szkielety']['przyklady'])})" if w["szkielety"]["przyklady"] else ""),
+        f"  „, imiesłów na -ąc”: {_liczba(w['szkielety']['imieslow_po_przecinku_na_1000_slow'])} na 1000 słów",
+        f"  powtarzalność szkieletów (kompresja zlib): {_liczba(w['szkielety']['kompresja'])}",
         "",
         "Frazy z list",
     ]

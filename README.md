@@ -63,19 +63,25 @@ Albo zwykłym poleceniem: „Zredaguj ten akapit skillem humanizer-polish”, �
 
 ### Skrypty
 
-Oba działają na samej bibliotece standardowej Pythona 3.10+ i czytają `.txt`, `.md` oraz `.docx`. Pomijają nagłówki, tabele, kod i bibliografię.
+Wszystkie działają na samej bibliotece standardowej Pythona 3.10+ i czytają `.txt`, `.md` oraz `.docx`. Pomijają nagłówki, tabele, kod i bibliografię.
 
 ```bash
 python3 scripts/metryki_pl.py tekst.docx
 ```
 
-Podaje długość i zmienność (CV) zdań i akapitów, odsetek zdań o długości 10-30 słów, różnicę długości kolejnych zdań, łączniki na 1000 słów, serie zdań od tego samego słowa, częstość „który”, różnorodność słów funkcyjnych, powtarzalność tekstu (kompresja zlib), powtarzane ciągi czterech słów, Yule's K, gęstość leksykalną, rzeczowniki odczasownikowe, przecinki na zdanie, wspólne słowa kolejnych zdań i zdania-echo, frazy z list wzorców i trójki z częstością na 1000 słów oraz uwagi typograficzne, w tym niewidoczne znaki i cyrylicę w łacińskich słowach. Opcja `--json` daje wynik do dalszej obróbki. Progu uniwersalnego nie ma: porównuj z tekstami tego samego gatunku i autora.
+Podaje długość i zmienność (CV) zdań i akapitów, odsetek zdań o długości 10-30 słów, różnicę długości kolejnych zdań, łączniki na 1000 słów, serie zdań od tego samego słowa, częstość „który”, różnorodność słów funkcyjnych, powtarzalność tekstu (kompresja zlib), powtarzane ciągi czterech słów, Yule's K, gęstość leksykalną, rzeczowniki odczasownikowe, przecinki na zdanie, wspólne słowa kolejnych zdań i zdania-echo, szkielety zdań (słowa funkcyjne i klasy z końcówek: powtarzane początki, „, imiesłów na -ąc”, kompresja szkieletów), frazy z list wzorców i trójki z częstością na 1000 słów oraz uwagi typograficzne, w tym niewidoczne znaki i cyrylicę w łacińskich słowach. Opcja `--json` daje wynik do dalszej obróbki. Progu uniwersalnego nie ma: porównuj z tekstami tego samego gatunku i autora.
 
 ```bash
 python3 scripts/porownaj_wersje.py przed.docx po.docx
 ```
 
 Wypisuje liczby, przepisy, sygnatury, cytowania, cytaty, symbole zastępcze, słowa modalne, przeczenia i nazwy stron, które zniknęły albo się pojawiły. Liczby porównuje po ujednoliceniu zapisu („0,53” = „0.53”, „1 804” = „1804”, „8” = „osiem”). Rozpoznaje indeksy górne („art. 449¹”), skróty k.s.h., k.r.o., k.k.w. i o.p. oraz sygnatury TK i KIO. Usunięta zapowiedź („należy wskazać”) nie liczy się jako zmiana modalności. Na końcu podaje odsetek zdań bez zmian i gęstość leksykalną przed i po redakcji; to informacja, nie błąd. Kod wyjścia 1 oznacza różnice do sprawdzenia.
+
+```bash
+python3 scripts/odcisk_pl.py --probka moje_teksty/ przed.docx po.docx
+```
+
+Porównuje tekst z próbką autora (pliki albo katalog). Podaje odległość kompresyjną NCD do próbki na kawałkach równej długości, razem z NCD między częściami samej próbki jako punktem odniesienia, oraz słowa i otwarcia zdań, które tekst nadużywa względem autora (log-odds z priorem Dirichleta), a także słowa autora, których w tekście brak. Wersja po redakcji powinna mieć niższe NCD niż wersja przed. Temat wpływa na oba wyniki tak samo jak styl, więc porównuj wersje tego samego tekstu z tą samą próbką.
 
 Opcja `--linie` traktuje każdą linię pliku tekstowego jako osobny akapit.
 
@@ -169,7 +175,7 @@ Pełne opisy: [`references/zrodla.md`](references/zrodla.md).
 
 ## English
 
-humanizer-polish is an agent skill that edits Polish prose with AI-writing tells so it reads like its author, without changing what it says. It adapts [blader/humanizer](https://github.com/blader/humanizer) to Polish: the watch lists are Polish (calques from English, Polish typography, nominal style, overused connectors), and a separate group G protects numbers, statutory references, deontic modality, negation, party roles, and domain terms in legal and academic text. Two stdlib-only scripts measure sentence and paragraph rhythm (`scripts/metryki_pl.py`) and diff protected elements between versions (`scripts/porownaj_wersje.py`). The goal is better text for readers; evading AI detectors is not a goal. Install in Claude Code with `/plugin marketplace add empios/humanizer-polish`, then `/plugin install humanizer-polish@humanizer-polish`.
+humanizer-polish is an agent skill that edits Polish prose with AI-writing tells so it reads like its author, without changing what it says. It adapts [blader/humanizer](https://github.com/blader/humanizer) to Polish: the watch lists are Polish (calques from English, Polish typography, nominal style, overused connectors), and a separate group G protects numbers, statutory references, deontic modality, negation, party roles, and domain terms in legal and academic text. Three stdlib-only scripts measure sentence and paragraph rhythm (`scripts/metryki_pl.py`), diff protected elements between versions (`scripts/porownaj_wersje.py`), and compare a draft with the author's own texts (`scripts/odcisk_pl.py`). The goal is better text for readers; evading AI detectors is not a goal. Install in Claude Code with `/plugin marketplace add empios/humanizer-polish`, then `/plugin install humanizer-polish@humanizer-polish`.
 
 ## Historia wersji
 
