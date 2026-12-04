@@ -506,7 +506,7 @@ def raport(nazwa: str, w: dict) -> str:
         f"  gęstość leksykalna (słowa spoza listy funkcyjnych): {_liczba(r['gestosc_leksykalna'])}",
         "",
         "Powtórzenia i spójność (§7, §12, §23, §24)",
-        f"  powtarzane ciągi 4 słów (rdzenie, bez liczb): {_liczba(w['powtorzenia']['powtorzone_4gramy_proc'])}%"
+        f"  powtarzane ciągi 4 słów (rdzenie, bez liczb; terminy i nazwy wolno powtarzać, §30): {_liczba(w['powtorzenia']['powtorzone_4gramy_proc'])}%"
         + (f" ({'; '.join(w['powtorzenia']['przyklady'])})" if w["powtorzenia"]["przyklady"] else ""),
         f"  wspólne słowa kolejnych zdań (Jaccard): średnio {_liczba(w['spojnosc']['srednia'])}, "
         f"CV {_liczba(w['spojnosc']['cv'])}; zdania-echo: {w['spojnosc']['echo']}",
