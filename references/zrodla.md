@@ -167,6 +167,24 @@ Shan Z, Lee Y i in. AI Writers Have a Consistent Stylometric Footprint, but AI E
 
 Tekst napisany przez model ma stały ślad stylometryczny, a tekst tylko zredagowany przez model go nie ma. Najmocniejszym skutkiem redakcji był spadek gęstości leksykalnej, czyli więcej słów funkcyjnych. Dlatego `porownaj_wersje.py` podaje gęstość przed i po redakcji. Wyniki znamy ze streszczenia, nie z pełnego tekstu.
 
+## Monroe i in. (2008)
+
+Monroe BL, Colaresi MP, Quinn KM. Fightin' Words: Lexical Feature Selection and Evaluation for Identifying the Content of Political Conflict. *Political Analysis*. 2008;16(4):372-403. doi:10.1093/pan/mpn018
+
+Metoda porównania słownictwa dwóch zbiorów tekstów: logarytm ilorazu szans z priorem Dirichleta, podzielony przez odchylenie standardowe. Prior tłumi rzadkie słowa, które przy zwykłym ilorazie częstości wychodzą na szczyt listy. `odcisk_pl.py` używa jej, żeby wskazać słowa i otwarcia zdań, które szkic nadużywa względem próbki autora. Implementacja i skala priora pochodzą z humanize-pl.
+
+## Cilibrasi i Vitányi (2005)
+
+Cilibrasi R, Vitányi PMB. Clustering by compression. *IEEE Transactions on Information Theory*. 2005;51(4):1523-1545. doi:10.1109/TIT.2005.844059
+
+Odległość kompresyjna (NCD) mierzy podobieństwo dwóch tekstów tym, ile kompresor zyskuje, gdy widzi je razem. Działa na znakach, więc odmiana słów jej nie przeszkadza. `odcisk_pl.py` liczy ją na kawałkach równej długości, bo długość i temat zmieniają wynik bardziej niż styl.
+
+## Shaib i in. (2024)
+
+Shaib C, Elazar Y, Li JJ, Wallace BC. Detection and Measurement of Syntactic Templates in Generated Text. EMNLP 2024. doi:10.18653/v1/2024.emnlp-main.368
+
+Modele częściej niż ludzie powtarzają szablony składniowe, czyli ciągi części mowy. Autorzy nie proponują tego jako wykrywacza. `metryki_pl.py` liczy uproszczony odpowiednik bez tagera: klasy słów zgadywane po końcówkach.
+
 ## GAIDeT
 
 Suchikova Y. i in. GAIDeT (Generative AI Delegation Taxonomy): A taxonomy for humans to delegate tasks to generative artificial intelligence in scientific research and publishing. *Accountability in Research*. 2025. doi:10.1080/08989621.2025.2544331

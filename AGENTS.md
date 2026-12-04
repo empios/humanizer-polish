@@ -16,6 +16,7 @@ humanizer-polish to umiejętność dla agentów zapisana w Markdownie. `SKILL.md
 - `scripts/tekst_pl.py`: wczytywanie .txt, .md i .docx, podział na akapity, zdania i słowa.
 - `scripts/metryki_pl.py`: miary rytmu i frazy z list; numery w `FRAZY` odpowiadają numerom wzorców.
 - `scripts/porownaj_wersje.py`: różnice elementów chronionych między wersjami.
+- `scripts/odcisk_pl.py`: porównanie z próbką autora (NCD, log-odds słów i otwarć zdań).
 - `scripts/validate-package.py`: sprawdza pakiet.
 - `tests/`: testy skryptów (`unittest`, bez zależności).
 - `.claude-plugin/plugin.json` i `.claude-plugin/marketplace.json`: wtyczka i marketplace Claude.

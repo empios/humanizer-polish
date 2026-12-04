@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.5.0
+
+- Nowy skrypt `odcisk_pl.py` porównuje tekst z próbką autora: podaje NCD do próbki (kompresja zlib na kawałkach równej długości, z NCD wewnątrz próbki jako punktem odniesienia) oraz słowa i otwarcia zdań, które tekst nadużywa względem autora, liczone metodą log-odds z priorem Dirichleta, przeniesioną z humanize-pl. „Głos” w `SKILL.md` każe go uruchomić, gdy jest próbka.
+- `metryki_pl.py` liczy szkielety zdań bez tagera: słowo funkcyjne zostaje, inne dostaje klasę po końcówce (NABS, IMIES, CZAS, PRZ, NUM, X). Podaje odsetek zdań o powtarzanym szkielecie początku, „, imiesłów na -ąc” na 1000 słów (§16) i kompresję szkieletów (§10, §11).
+
 ## 1.4.0
 
 - `metryki_pl.py` ma nowe miary bez zależności: powtarzane ciągi czterech słów liczone na rdzeniach (pierwsze 6 liter), więc odmiana ich nie ukrywa (§7, §12), Yule's K, gęstość leksykalną, rzeczowniki na -anie, -enie, -ość, -cja (§11), przecinki na zdanie oraz wspólne słowa kolejnych zdań i zdania-echo (§23, §24).
