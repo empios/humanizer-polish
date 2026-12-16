@@ -1,5 +1,12 @@
 # Historia zmian
 
+## 1.6.0
+
+- `odcisk_pl.py --seria katalog` porównuje teksty jednej serii między sobą: wspólne słownictwo par (Jaccard na rdzeniach), udział 1% najczęstszych rdzeni, słowa obecne w co najmniej połowie tekstów i otwarcia zdań powtarzane w wielu tekstach (Matthews i Hamilton, 2026).
+- `metryki_pl.py` podaje skupienie słownictwa (udział 10 najczęstszych rdzeni w słowach treściowych, §12) i czytelność FOG-PL (za humanize-pl).
+- `SKILL.md`: krok 2 każe nazwać funkcję każdego zdania i szukać tego samego toku wywodu w sekcjach (QUDsim; Coimbra, ICCC 2026). §12: krążenie synonimów to też wzorzec. §21: tytuł, o który nikt nie prosił. §28: parafraza zmienia wydźwięk, więc ton sprawdza się ręcznie. „Kiedy nie działać”: detektor oznaczał jako maszynowe 76% formalnych tekstów ludzi. Sekcja „Źródła” w `SKILL.md` jest krótsza, a pełne opisy są w `references/zrodla.md`.
+- `references/zrodla.md`: osiem nowych źródeł; liczby Shana i in. sprawdzone w pełnym tekście.
+
 ## 1.5.0
 
 - Nowy skrypt `odcisk_pl.py` porównuje tekst z próbką autora: podaje NCD do próbki (kompresja zlib na kawałkach równej długości, z NCD wewnątrz próbki jako punktem odniesienia) oraz słowa i otwarcia zdań, które tekst nadużywa względem autora, liczone metodą log-odds z priorem Dirichleta, przeniesioną z humanize-pl. „Głos” w `SKILL.md` każe go uruchomić, gdy jest próbka.

@@ -79,5 +79,45 @@ class Odcisk(unittest.TestCase):
             self.assertIn("przed.txt", raport)
 
 
+class Wersja160(unittest.TestCase):
+    def test_sylaby_i_fog(self):
+        self.assertEqual([metryki_pl.sylaby(s) for s in ("nie", "się", "dom", "przedsiębiorstwo")], [1, 1, 1, 4])
+        # 2 zdania, 6 słów, 1 słowo trudne (4+ sylaby): 0,4 * (3 + 100/6)
+        self.assertEqual(metryki_pl.fog_pl(["Sąd orzekł szybko.", "Przedsiębiorstwo upadło dziś."]), round(0.4 * (3 + 100 / 6), 1))
+        self.assertIsNone(metryki_pl.fog_pl([]))
+
+    def test_skupienie_slownictwa(self):
+        rozne = metryki_pl.zmierz(["Ala ma kota. Pies biega po łące. Dziadek czyta gazetę. Woda kapie z dachu. "
+                                   "Rower stoi w garażu. Szkoła zaczyna lekcje rano. Babcia piecze chleb."])
+        skupione = metryki_pl.zmierz(["Światło pada na światło. Światło gaśnie w świetle. Ciche światło zostaje. "
+                                      "Światło i cisza. Cisza pełna światła."])
+        self.assertGreater(skupione["roznorodnosc"]["skupienie_top10_proc"], rozne["roznorodnosc"]["skupienie_top10_proc"])
+        self.assertIn("fog_pl", rozne["zdanie"])
+
+    def test_seria(self):
+        with tempfile.TemporaryDirectory() as katalog:
+            k = Path(katalog)
+            teksty = [
+                "W dzisiejszych czasach światło miasta budzi ciszę. Ciche światło trwa w każdym oknie.",
+                "W dzisiejszych czasach światło gór niesie ciszę. Światło wraca nad dolinę.",
+                "W dzisiejszych czasach światło morza koi ciszę. Fale niosą światło do brzegu.",
+                "Rano kupiłem chleb i mleko w sklepie na rogu ulicy.",
+            ]
+            for i, t in enumerate(teksty):
+                (k / f"t{i}.txt").write_text(t, encoding="utf-8")
+            w = odcisk_pl.analizuj_serie([k])
+            self.assertEqual(w["teksty"], 4)
+            self.assertIn("światło", [x["slowo"] for x in w["slowa_w_polowie_tekstow"]])
+            self.assertEqual(w["wspolne_otwarcia"][0], {"otwarcie": "w dzisiejszych", "tekstow": 3})
+            self.assertGreater(w["jaccard_srednio"], 0)
+            self.assertIn("Seria", odcisk_pl.raport_serii(w))
+
+    def test_seria_wymaga_dwoch_tekstow(self):
+        with tempfile.TemporaryDirectory() as katalog:
+            (Path(katalog) / "a.txt").write_text("Jeden tekst.", encoding="utf-8")
+            self.assertEqual(odcisk_pl.analizuj_serie([Path(katalog)])["teksty"], 1)
+            self.assertIsNone(odcisk_pl.analizuj_serie([Path(katalog)])["jaccard_srednio"])
+
+
 if __name__ == "__main__":
     unittest.main()

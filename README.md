@@ -69,7 +69,7 @@ Wszystkie działają na samej bibliotece standardowej Pythona 3.10+ i czytają `
 python3 scripts/metryki_pl.py tekst.docx
 ```
 
-Podaje długość i zmienność (CV) zdań i akapitów, odsetek zdań o długości 10-30 słów, różnicę długości kolejnych zdań, łączniki na 1000 słów, serie zdań od tego samego słowa, częstość „który”, różnorodność słów funkcyjnych, powtarzalność tekstu (kompresja zlib), powtarzane ciągi czterech słów, Yule's K, gęstość leksykalną, rzeczowniki odczasownikowe, przecinki na zdanie, wspólne słowa kolejnych zdań i zdania-echo, szkielety zdań (słowa funkcyjne i klasy z końcówek: powtarzane początki, „, imiesłów na -ąc”, kompresja szkieletów), frazy z list wzorców i trójki z częstością na 1000 słów oraz uwagi typograficzne, w tym niewidoczne znaki i cyrylicę w łacińskich słowach. Opcja `--json` daje wynik do dalszej obróbki. Progu uniwersalnego nie ma: porównuj z tekstami tego samego gatunku i autora.
+Podaje długość i zmienność (CV) zdań i akapitów, odsetek zdań o długości 10-30 słów, różnicę długości kolejnych zdań, łączniki na 1000 słów, serie zdań od tego samego słowa, częstość „który”, różnorodność słów funkcyjnych, powtarzalność tekstu (kompresja zlib), powtarzane ciągi czterech słów, Yule's K, gęstość leksykalną, skupienie słownictwa, czytelność FOG-PL, rzeczowniki odczasownikowe, przecinki na zdanie, wspólne słowa kolejnych zdań i zdania-echo, szkielety zdań (słowa funkcyjne i klasy z końcówek: powtarzane początki, „, imiesłów na -ąc”, kompresja szkieletów), frazy z list wzorców i trójki z częstością na 1000 słów oraz uwagi typograficzne, w tym niewidoczne znaki i cyrylicę w łacińskich słowach. Opcja `--json` daje wynik do dalszej obróbki. Progu uniwersalnego nie ma: porównuj z tekstami tego samego gatunku i autora.
 
 ```bash
 python3 scripts/porownaj_wersje.py przed.docx po.docx
@@ -81,7 +81,7 @@ Wypisuje liczby, przepisy, sygnatury, cytowania, cytaty, symbole zastępcze, sł
 python3 scripts/odcisk_pl.py --probka moje_teksty/ przed.docx po.docx
 ```
 
-Porównuje tekst z próbką autora (pliki albo katalog). Podaje odległość kompresyjną NCD do próbki na kawałkach równej długości, razem z NCD między częściami samej próbki jako punktem odniesienia, oraz słowa i otwarcia zdań, które tekst nadużywa względem autora (log-odds z priorem Dirichleta), a także słowa autora, których w tekście brak. Wersja po redakcji powinna mieć niższe NCD niż wersja przed. Temat wpływa na oba wyniki tak samo jak styl, więc porównuj wersje tego samego tekstu z tą samą próbką.
+Porównuje tekst z próbką autora (pliki albo katalog). Podaje odległość kompresyjną NCD do próbki na kawałkach równej długości, razem z NCD między częściami samej próbki jako punktem odniesienia, oraz słowa i otwarcia zdań, które tekst nadużywa względem autora (log-odds z priorem Dirichleta), a także słowa autora, których w tekście brak. Wersja po redakcji powinna mieć niższe NCD niż wersja przed. Z opcją `--seria katalog` porównuje między sobą teksty jednej serii, np. wpisy z bloga: podaje wspólne słownictwo par, słowa obecne w co najmniej połowie tekstów i otwarcia zdań powtarzane w wielu tekstach. Temat wpływa na oba wyniki tak samo jak styl, więc porównuj wersje tego samego tekstu z tą samą próbką.
 
 Opcja `--linie` traktuje każdą linię pliku tekstowego jako osobny akapit.
 
@@ -170,7 +170,8 @@ Pełne opisy: [`references/zrodla.md`](references/zrodla.md).
 - Reinhart A. i in. Do LLMs write like humans? Variation in grammatical and rhetorical styles. *PNAS*. 2025. doi:[10.1073/pnas.2422455122](https://doi.org/10.1073/pnas.2422455122)
 - Russell J, Karpinska M, Iyyer M. People who frequently use ChatGPT for writing tasks are accurate and robust detectors of AI-generated text. Preprint arXiv, 2025. [arXiv:2501.15654](https://arxiv.org/abs/2501.15654)
 - Kartelj A, Mladenović M, Vujičić Stanković S. Comparison of algorithms for the recognition of ChatGPT paraphrased texts. *Journal of Big Data*. 2025. doi:[10.1186/s40537-025-01082-0](https://doi.org/10.1186/s40537-025-01082-0)
-- Shan Z, Lee Y i in. AI Writers Have a Consistent Stylometric Footprint, but AI Editors Do Not. EMNLP 2026. [arXiv:2608.27855](https://arxiv.org/abs/2608.27855)
+- Shan Z, Lee Y, Hao S. AI Writers Have a Consistent Stylometric Footprint, but AI Editors Do Not. EMNLP 2026. [arXiv:2608.27855](https://arxiv.org/abs/2608.27855)
+- Matthews JA, Hamilton S. Language Models are Lazy Poets: Creative Mode Collapse at Scale. Preprint arXiv, 2026. [arXiv:2610.24223](https://arxiv.org/abs/2610.24223)
 - Suchikova Y. i in. GAIDeT (Generative AI Delegation Taxonomy). *Accountability in Research*. 2025. doi:[10.1080/08989621.2025.2544331](https://doi.org/10.1080/08989621.2025.2544331)
 
 ## English
