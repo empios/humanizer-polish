@@ -365,6 +365,41 @@ def spojnosc(zdania_: list[str], prog: float = 0.5) -> dict:
     return {"srednia": _r(statistics.mean(pary)) if pary else None, "cv": _r(cv(pary)), "echo": echo}
 
 
+_SAMOGLOSKI = set("aąeęioóuy")
+
+
+def sylaby(slowo: str) -> int:
+    """Sylaby polskiego słowa jako samogłoski; „i” przed samogłoską tylko zmiękcza („nie”, „się”)."""
+    s = slowo.lower()
+    return sum(1 for i, z in enumerate(s)
+               if z in _SAMOGLOSKI and not (z == "i" and i + 1 < len(s) and s[i + 1] in _SAMOGLOSKI))
+
+
+def fog_pl(zdania_: list[str]) -> float | None:
+    """FOG-PL (wersja Jasnopisu): 0,4 x (słowa na zdanie + odsetek słów od 4 sylab).
+
+    Mówi, ile lat nauki potrzeba, żeby tekst zrozumieć, a nie kto go napisał. Kod za humanize-pl.
+    """
+    tokeny = [[t for t in slowa(z) if not t[0].isdigit()] for z in zdania_]
+    tokeny = [t for t in tokeny if t]
+    wszystkie = [t for z in tokeny for t in z]
+    if not wszystkie:
+        return None
+    trudne = sum(sylaby(t) >= 4 for t in wszystkie)
+    return round(0.4 * (len(wszystkie) / len(tokeny) + 100 * trudne / len(wszystkie)), 1)
+
+
+def skupienie(tokeny: list[str], ile: int = 10) -> float | None:
+    """Odsetek słów treściowych z `ile` najczęstszych rdzeni (§12).
+
+    Modele mają duży zasób słów, ale wracają do kilku ulubionych (Matthews i Hamilton, 2026).
+    """
+    tematy = [_rdzen(t) for t in tokeny if len(t) >= 3 and not t[0].isdigit() and t not in _BEZ_TEMATU]
+    if not tematy:
+        return None
+    return _proc(sum(v for _, v in Counter(tematy).most_common(ile)), len(tematy))
+
+
 def yule_k(tokeny: list[str]) -> float | None:
     """Yule's K: im wyższy, tym bardziej tekst krąży wokół tych samych słów (§12)."""
     if not tokeny:
@@ -471,6 +506,7 @@ def zmierz(akapity: list[str]) -> dict:
             "rzeczowniki_odczasownikowe_na_1000_slow": round(1000 * odczasownikowe / liczba_slow, 1),
             "przecinki_na_zdanie": round(statistics.mean(przecinki), 2) if przecinki else None,
             "przecinki_cv": _r(cv(przecinki)),
+            "fog_pl": fog_pl(wszystkie),
         },
         "spojnosc": spojnosc(wszystkie),
         "powtorzenia": powtorzenia(wszystkie),
@@ -496,6 +532,7 @@ def zmierz(akapity: list[str]) -> dict:
             "kompresja_zlib": _r(kompresja(" ".join(wszystkie))),
             "yule_k_rdzeni": _r(yule_k([_rdzen(t) for t in slowa_liter])),
             "gestosc_leksykalna": _r(1 - len(tokeny_funkcyjne) / len(tokeny)) if tokeny else None,
+            "skupienie_top10_proc": skupienie(tokeny),
         },
         "frazy": frazy,
         "trojki": {"liczba": len(znalezione_trojki),
@@ -531,6 +568,7 @@ def raport(nazwa: str, w: dict) -> str:
         f"  zmienność lokalna (różnica długości kolejnych zdań / średnia): {_liczba(z['zmiennosc_lokalna'])}",
         f"  zaimek „który”: {_liczba(z['ktory_na_1000_slow'])} na 1000 słów",
         f"  przecinki: średnio {_liczba(z['przecinki_na_zdanie'])} na zdanie (CV {_liczba(z['przecinki_cv'])})",
+        f"  czytelność FOG-PL (lata nauki; nie komplikuj prostego tekstu): {_liczba(z['fog_pl'])}",
         f"  rzeczowniki na -anie, -enie, -ość, -cja (§11): {_liczba(z['rzeczowniki_odczasownikowe_na_1000_slow'])}"
         " na 1000 słów",
         f"  akapit: średnio {_liczba(a['srednia_zdan'])} zdań (CV {_liczba(a['cv_zdan'])}), "
@@ -551,6 +589,7 @@ def raport(nazwa: str, w: dict) -> str:
         f"  powtarzalność (kompresja zlib, okno 2000 znaków): {_liczba(r['kompresja_zlib'])}",
         f"  skupienie słownictwa (Yule's K na rdzeniach): {_liczba(r['yule_k_rdzeni'])}",
         f"  gęstość leksykalna (słowa spoza listy funkcyjnych): {_liczba(r['gestosc_leksykalna'])}",
+        f"  udział 10 najczęstszych rdzeni w słowach treściowych: {_liczba(r['skupienie_top10_proc'])}%",
         "",
         "Powtórzenia i spójność (§7, §12, §23, §24)",
         f"  powtarzane ciągi 4 słów (rdzenie, bez liczb; terminy i nazwy wolno powtarzać, §30): {_liczba(w['powtorzenia']['powtorzone_4gramy_proc'])}%"

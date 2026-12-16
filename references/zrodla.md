@@ -163,9 +163,9 @@ Autorzy porównują parafrazy GPT po serbsku i po angielsku. W serbskiej parafra
 
 ## Shan i in. (2026)
 
-Shan Z, Lee Y i in. AI Writers Have a Consistent Stylometric Footprint, but AI Editors Do Not. EMNLP 2026. arXiv:2608.27855
+Shan Z, Lee Y, Hao S. AI Writers Have a Consistent Stylometric Footprint, but AI Editors Do Not. EMNLP 2026. arXiv:2608.27855
 
-Tekst napisany przez model ma stały ślad stylometryczny, a tekst tylko zredagowany przez model go nie ma. Najmocniejszym skutkiem redakcji był spadek gęstości leksykalnej, czyli więcej słów funkcyjnych. Dlatego `porownaj_wersje.py` podaje gęstość przed i po redakcji. Wyniki znamy ze streszczenia, nie z pełnego tekstu.
+Tekst napisany przez model ma stały ślad stylometryczny, a tekst tylko zredagowany przez model go nie ma. Najmocniejszym skutkiem redakcji był spadek gęstości leksykalnej, czyli więcej słów funkcyjnych (d = -3,10). Dlatego `porownaj_wersje.py` podaje gęstość przed i po redakcji. Kierunek i wielkość efektu sprawdzono w pełnym tekście na arXiv.
 
 ## Monroe i in. (2008)
 
@@ -184,6 +184,52 @@ Odległość kompresyjna (NCD) mierzy podobieństwo dwóch tekstów tym, ile kom
 Shaib C, Elazar Y, Li JJ, Wallace BC. Detection and Measurement of Syntactic Templates in Generated Text. EMNLP 2024. doi:10.18653/v1/2024.emnlp-main.368
 
 Modele częściej niż ludzie powtarzają szablony składniowe, czyli ciągi części mowy. Autorzy nie proponują tego jako wykrywacza. `metryki_pl.py` liczy uproszczony odpowiednik bez tagera: klasy słów zgadywane po końcówkach.
+
+## Matthews i Hamilton (2026)
+
+Matthews JA, Hamilton S. Language Models are Lazy Poets: Creative Mode Collapse at Scale. Preprint arXiv, 2026. arXiv:2610.24223
+
+Redakcja hum/dev, *Homogenizację wytworów modeli językowych dobrze bada się na poezji*, Humanistyka.dev, 8 grudnia 2026. https://blog.humanistyka.dev/2026/12/homogenizacja-wytworow-modeli-jezykowych-badania-poezja
+
+Ponad milion wierszy z 16 otwartych modeli. Modele znają wiele słów i rymów, ale stale wracają do niewielkiej ich części, także w otwarciach. Według wpisu hum/dev 46-61% słów treściowych w wierszach modeli pochodzi z 1% najczęstszych słów, wobec 25% w wierszach ludzi, a jedno słowo potrafiło trafić do ponad połowy wierszy danego modelu. Modele dodawały też tytuły, choć polecenie tego zabraniało. Skill bierze stąd miarę skupienia słownictwa w `metryki_pl.py`, tryb `--seria` w `odcisk_pl.py` i tytuł, o który nikt nie prosił (§21).
+
+## Coimbra: przepływ funkcji w wierszu (2026)
+
+*The Flow of LLM-Generated Poetry*. ICCC 2026 (Association for Computational Creativity). https://computationalcreativity.net/iccc26/papers/ICCC26_paper_166.pdf
+
+Redakcja hum/dev, *Maszynowa analiza przepływów semantycznych w poezji (nie tylko generowanej)*, Humanistyka.dev, 2 grudnia 2026. https://blog.humanistyka.dev/2026/12/maszynowa-analiza-przeplywow-semantycznych-poezja-generatywna
+
+Zespół z Uniwersytetu w Coimbrze przypisał każdemu wersowi 1200 sonetów jedną funkcję (działanie, ocena, przenośnia, opis, emocja) i badał przejścia między nimi. Temat narzucał rozkład funkcji, a przy niskiej temperaturze przejść było mniej. Skill bierze stąd krok 2: nazwać funkcję każdego zdania i szukać akapitów o tej samej kolejności funkcji. Pracę znamy z opisu na blogu.
+
+## Sourati i in. (2025)
+
+Sourati Z, Ziabari AS, Dehghani M. The Homogenizing Effect of Large Language Models on Human Expression and Thought. Preprint arXiv, 2025. arXiv:2508.01491
+
+Przegląd badań: modele utrwalają dominujące style i sposoby rozumowania, a ich tekst ujednolica także teksty ludzi, którzy z nich korzystają. Tło dla części „Kiedy nie działać”: ludzki styl przejmuje nawyki modeli.
+
+## Creanga i Dinu (2026)
+
+Creanga C, Dinu L. Ontological Instability and Statistical Amplification: The Paradox of "Humanizing" LLM-Generated Text. Preprint arXiv, 2026. arXiv:2610.03110
+
+Prośba do modelu, żeby tekst brzmiał bardziej po ludzku, podniosła różnorodność czasowników z 0,77 do 0,92 i ułatwiła wykrycie. Badany detektor oznaczył jako maszynowe 76,3% formalnych tekstów ludzi. Skill bierze stąd krążenie synonimów (§12) i argument przeciw detektorom. Liczby pochodzą ze streszczenia na arXiv.
+
+## Das i Dodge (2025)
+
+Das RK, Dodge J. Fake News Detection After LLM Laundering: Measurement and Explanation. Preprint arXiv, 2025. arXiv:2501.18649
+
+Parafraza modelem często zmienia wydźwięk tekstu, choć miara podobieństwa znaczeń (BERTScore) zostaje wysoka. Skill bierze stąd zasadę z §28: ton sprawdzać ręcznie.
+
+## QUDsim (2025)
+
+Namuduri R, Wu Y, Zheng AA, Wadhwa M, Durrett G, Li JJ. QUDsim: Quantifying Discourse Similarities in LLM-Generated Text. COLM 2025. arXiv:2504.09373
+
+Modele powtarzają ten sam tok wywodu, czyli kolejność pytań, na które odpowiada tekst, nawet gdy treść jest inna, i robią to częściej niż ludzie. Skill bierze stąd krok 2: ten sam tok wywodu w każdej sekcji.
+
+## CEAID (2026)
+
+Macko D, Kopál J. CEAID: Benchmark of Multilingual Machine-Generated Text Detection Methods for Central European Languages. Findings of ACL 2026. https://aclanthology.org/2026.findings-acl.1458/
+
+Zbiór do wykrywania tekstu maszynowego w siedmiu językach Europy Środkowej, w tym po polsku. Najlepiej działały detektory dostrojone do tych języków i były najbardziej odporne na zaciemnianie. Osobny zbiór zawiera ataki parafrazą i podmianą liter na podobne z innych alfabetów, czyli to, co §20 każe usuwać.
 
 ## GAIDeT
 

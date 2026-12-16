@@ -2,8 +2,10 @@
 """Porównuje tekst z próbką autora: odległość kompresyjną (NCD) i słowa, które szkic nadużywa.
 
 Użycie: python3 scripts/odcisk_pl.py --probka PLIK_LUB_KATALOG [--probka ...] TEKST [TEKST ...] [--json] [--linie]
+       python3 scripts/odcisk_pl.py --seria PLIK_LUB_KATALOG [--seria ...] [--json] [--linie]
 Próbka to teksty autora (.txt, .md, .docx; katalog jest czytany rekurencyjnie). Podaj kilka tekstów,
-np. wersję przed i po redakcji: wersja bliżej próbki ma niższe NCD. Wynik to wskazówka, nie wykrywacz AI.
+np. wersję przed i po redakcji: wersja bliżej próbki ma niższe NCD. Seria to kilka tekstów jednego źródła
+(np. wpisy z bloga): skrypt pokazuje, jak bardzo są do siebie podobne. Wynik to wskazówka, nie wykrywacz AI.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from itertools import combinations
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from metryki_pl import _rdzen  # noqa: E402
+from metryki_pl import _BEZ_TEMATU, _rdzen  # noqa: E402
 from tekst_pl import slowa, wczytaj_akapity, zdania  # noqa: E402
 
 ROZSZERZENIA = {".txt", ".md", ".docx"}
@@ -160,6 +162,65 @@ def analizuj(teksty: list[Path], probka: list[Path], linie: bool | None = None) 
     return wynik
 
 
+def _tematy_tekstu(tekst: str) -> Counter:
+    return Counter(s.lower() for s in slowa(re.sub(r"https?://\S+", " ", tekst))
+                   if len(s) >= 3 and not s[0].isdigit() and s.lower() not in _BEZ_TEMATU)
+
+
+def analizuj_serie(sciezki: list[Path], linie: bool | None = None) -> dict:
+    """Jak bardzo teksty jednej serii są do siebie podobne (§7, §12).
+
+    Modele mają duży zasób słów, ale w wielu tekstach wracają do tych samych słów i otwarć
+    (Matthews i Hamilton, 2026). Liczy wspólne słownictwo par tekstów (Jaccard na rdzeniach),
+    udział 1% najczęstszych rdzeni w słowach treściowych, słowa obecne w co najmniej połowie
+    tekstów i otwarcia zdań powtarzane w wielu tekstach.
+    """
+    pliki = _pliki(sciezki)
+    zestawy, razem, formy, otwarcia = [], Counter(), {}, Counter()
+    for p in pliki:
+        akapity = wczytaj_akapity(p, linie=linie)
+        slowa_tekstu = _tematy_tekstu("\n".join(akapity))
+        rdzenie = Counter()
+        for s, n in slowa_tekstu.items():
+            rdzenie[_rdzen(s)] += n
+            formy.setdefault(_rdzen(s), Counter())[s] += n
+        zestawy.append(set(rdzenie))
+        razem += rdzenie
+        otwarcia.update({" ".join(t.lower() for t in slowa(z)[:2])
+                         for a in akapity for z in zdania(a) if len(slowa(z)) >= 2})
+    n = len(pliki)
+    pary = [len(a & b) / len(a | b) for a, b in combinations(zestawy[:50], 2) if a | b]
+    gora = max(1, round(0.01 * len(razem)))
+    w_tekstach = Counter(r for z in zestawy for r in z)
+    prog = max(2, math.ceil(n / 2))
+    return {
+        "teksty": n,
+        "jaccard_srednio": round(statistics.mean(pary), 3) if pary else None,
+        "skupienie_1proc": round(100 * sum(v for _, v in razem.most_common(gora)) / sum(razem.values()), 1)
+        if razem else None,
+        "slowa_w_polowie_tekstow": [
+            {"slowo": formy[r].most_common(1)[0][0], "tekstow": k}
+            for r, k in w_tekstach.most_common() if n >= 3 and k >= prog
+        ][:15],
+        "wspolne_otwarcia": [{"otwarcie": o, "tekstow": k} for o, k in otwarcia.most_common(5) if k >= 2],
+    }
+
+
+def raport_serii(w: dict) -> str:
+    linie = [
+        f"Seria: {w['teksty']} tekstów",
+        f"  wspólne słownictwo par tekstów (Jaccard na rdzeniach): {_liczba(w['jaccard_srednio'])}",
+        f"  słowa treściowe z 1% najczęstszych rdzeni: {_liczba(w['skupienie_1proc'])}%",
+        "  słowa w co najmniej połowie tekstów: "
+        + ("; ".join(f"{x['slowo']} ({x['tekstow']})" for x in w["slowa_w_polowie_tekstow"]) or "brak"),
+        "  otwarcia zdań w wielu tekstach (§7): "
+        + ("; ".join(f"{x['otwarcie']} ({x['tekstow']})" for x in w["wspolne_otwarcia"]) or "brak"),
+        "",
+        "Porównuj z serią tekstów tego samego gatunku napisaną przez ludzi. Słowa tematu serii zostają.",
+    ]
+    return "\n".join(linie)
+
+
 def _liczba(x) -> str:
     return "brak" if x is None else str(x).replace(".", ",")
 
@@ -192,16 +253,29 @@ def raport(w: dict) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("teksty", nargs="+", type=Path)
-    parser.add_argument("--probka", action="append", type=Path, required=True,
+    parser.add_argument("teksty", nargs="*", type=Path)
+    parser.add_argument("--probka", action="append", type=Path, default=[],
                         help="plik albo katalog autora; można podać kilka razy")
+    parser.add_argument("--seria", action="append", type=Path, default=[],
+                        help="pliki albo katalog z serią tekstów do porównania między sobą")
     parser.add_argument("--json", action="store_true", help="wynik jako JSON")
     parser.add_argument("--linie", action="store_true", help="każda linia to osobny akapit")
     args = parser.parse_args()
-    brak = [str(p) for p in args.teksty + args.probka if not p.exists()]
+    brak = [str(p) for p in args.teksty + args.probka + args.seria if not p.exists()]
     if brak:
         parser.error("nie ma takiego pliku ani katalogu: " + ", ".join(brak))
-    wynik = analizuj(args.teksty, args.probka, linie=True if args.linie else None)
+    linie = True if args.linie else None
+    if args.seria:
+        if args.teksty or args.probka:
+            parser.error("--seria działa osobno, bez --probka i bez tekstów")
+        seria = analizuj_serie(args.seria, linie=linie)
+        if seria["teksty"] < 2:
+            parser.error("seria potrzebuje co najmniej dwóch plików")
+        print(json.dumps(seria, ensure_ascii=False, indent=2) if args.json else raport_serii(seria))
+        return 0
+    if not args.probka or not args.teksty:
+        parser.error("podaj --probka i co najmniej jeden tekst albo --seria")
+    wynik = analizuj(args.teksty, args.probka, linie=linie)
     if not wynik["probka"]["slowa"]:
         print("Nie znaleziono prozy w próbce autora.", file=sys.stderr)
         return 1
